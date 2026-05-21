@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão Verbos: Desafio 6.º Ano</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        body { font-family: 'Quicksand', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            margin: auto;
+            height: 250px;
+        }
+        .option-card:hover { transform: translateY(-2px); transition: all 0.2s; }
+    </style>
+</head>
+<body class="bg-amber-50 text-stone-800 min-h-screen flex flex-col">
+
+<!-- Chosen Palette: Playful Educational (Amber-50 background, Indigo/Blue for primary actions, Emerald/Rose for feedback) -->
+<!-- Application Structure Plan: A gamified "Mission" approach. Instead of a dry test, it's presented as a challenge for 6th-grade students. Single-question views to maintain focus, with friendly emojis and clear, simple instructions. Results are presented as a "Mission Report". -->
+<!-- Visualization & Content Choices: 
+1. Progress Bar (HTML/CSS) -> Goal: Motivation -> Method: Visual bar at the top -> Justification: Helps children understand how much is left.
+2. Interactive Options (JS/Tailwind) -> Goal: Engagement -> Method: Large clickable cards -> Justification: Tactile and easy to use on tablets or desktops.
+3. Final Summary (Chart.js) -> Goal: Performance Overview -> Method: Donut Chart -> Justification: Simple visual representation of "Mission Success".
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-white shadow-md border-b-4 border-amber-200 sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🚀</span>
+                <div>
+                    <h1 class="text-xl font-bold text-indigo-700">Missão Verbos</h1>
+                    <p class="text-xs font-semibold text-amber-600 uppercase tracking-widest">Nível: 6.º Ano</p>
+                </div>
+            </div>
+            <div id="progress-ui" class="hidden flex flex-col items-end gap-1">
+                <span class="text-xs font-bold text-stone-500">Progresso</span>
+                <div class="w-32 h-3 bg-stone-100 rounded-full overflow-hidden border border-stone-200">
+                    <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- Vista Inicial -->
+        <div id="intro-view" class="max-w-xl w-full bg-white rounded-3xl shadow-xl p-8 text-center border-2 border-indigo-100">
+            <div class="bg-indigo-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span class="text-4xl">👨‍🏫</span>
+            </div>
+            <h2 class="text-2xl font-bold text-indigo-900 mb-4">Olá, explorador da língua!</h2>
+            <p class="text-stone-600 mb-8 text-lg">
+                Estás pronto para mostrar que és um mestre dos verbos? Vamos testar o que sabes sobre as conjugações, os tempos do passado e o modo da ordem!
+            </p>
+            <button id="btn-start" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-2xl shadow-lg transition-all text-xl">
+                Começar Missão!
+            </button>
+        </div>
+
+        <!-- Vista do Questionário -->
+        <div id="quiz-view" class="hidden max-w-2xl w-full flex flex-col gap-4">
+            <div class="bg-white rounded-3xl shadow-xl p-6 sm:p-8 border-2 border-indigo-50">
+                <div class="flex items-center gap-3 mb-6">
+                    <span id="q-icon" class="text-3xl p-2 bg-amber-100 rounded-xl"></span>
+                    <h3 id="q-category" class="text-sm font-bold text-amber-600 uppercase"></h3>
+                </div>
+                
+                <h4 id="q-text" class="text-xl font-bold text-stone-800 mb-8 leading-tight"></h4>
+                
+                <div id="options-grid" class="grid grid-cols-1 gap-3">
+                    <!-- Opções geradas por JS -->
+                </div>
+
+                <!-- Feedback -->
+                <div id="feedback-box" class="hidden mt-8 p-5 rounded-2xl border-2 animate-pulse">
+                    <div class="flex items-center gap-3 mb-2">
+                        <span id="f-icon" class="text-2xl"></span>
+                        <span id="f-title" class="font-bold text-lg"></span>
+                    </div>
+                    <p id="f-text" class="text-stone-700 text-sm leading-relaxed bg-white/50 p-3 rounded-lg"></p>
+                </div>
+            </div>
+
+            <button id="btn-next" class="hidden self-end bg-stone-800 hover:bg-black text-white font-bold py-4 px-10 rounded-2xl shadow-lg transition-all">
+                Continuar ➔
+            </button>
+        </div>
+
+        <!-- Vista de Resultados -->
+        <div id="results-view" class="hidden max-w-2xl w-full bg-white rounded-3xl shadow-xl p-8 border-4 border-indigo-100">
+            <div class="text-center mb-8">
+                <span id="res-emoji" class="text-6xl mb-4 block"></span>
+                <h2 id="res-title" class="text-3xl font-bold text-stone-800"></h2>
+            </div>
+
+            <div class="flex flex-col md:flex-row items-center gap-8">
+                <div class="chart-container">
+                    <canvas id="scoreChart"></canvas>
+                </div>
+                <div class="flex-1 text-center md:text-left">
+                    <p class="text-4xl font-black text-indigo-600 mb-2" id="res-score"></p>
+                    <p class="text-stone-600 mb-6" id="res-message"></p>
+                    <button id="btn-retry" class="bg-amber-400 hover:bg-amber-500 text-amber-900 font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+                        Tentar Outra Vez 🔄
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="py-6 text-center text-stone-400 text-xs font-medium uppercase tracking-widest">
+        Divertimento e Gramática • 2024
+    </footer>
+
+    <script>
+        const questions = [
+            {
+                cat: 'Conjugações',
+                icon: '🔢',
+                text: 'A que conjugação pertence o verbo "ESTUDAR"?',
+                opts: ['1.ª conjugação (-ar)', '2.ª conjugação (-er)', '3.ª conjugação (-ir)'],
+                correct: 0,
+                explain: 'Os verbos terminados em **-ar** pertencem sempre à 1.ª conjugação. É a mais comum na nossa língua!'
+            },
+            {
+                cat: 'Tempos do Passado',
+                icon: '🕰️',
+                text: 'Escolha a frase que está no Pretérito Perfeito (uma ação que já terminou totalmente):',
+                opts: ['Eu comia uma maçã todos os dias.', 'Eu comi uma maçã ao lanche.', 'Eu comerei uma maçã logo.'],
+                correct: 1,
+                explain: '"Comi" indica que a ação aconteceu e ficou concluída no passado. "Comia" indica que era um hábito.'
+            },
+            {
+                cat: 'Modo Imperativo',
+                icon: '📢',
+                text: 'Qual destas frases é uma ordem ou um pedido?',
+                opts: ['Tu abres a janela.', 'Talvez abras a janela.', 'Abre a janela, por favor!'],
+                correct: 2,
+                explain: 'O Modo Imperativo serve para dar ordens, fazer pedidos ou dar conselhos. "Abre" é a forma correta aqui.'
+            },
+            {
+                cat: 'Pessoa e Número',
+                icon: '👥',
+                text: 'Na frase "Nós jogamos futebol", o verbo está em que pessoa?',
+                opts: ['1.ª pessoa do singular', '1.ª pessoa do plural', '3.ª pessoa do plural'],
+                correct: 1,
+                explain: '"Nós" representa a 1.ª pessoa (quem fala) e são vários, logo é **plural**.'
+            },
+            {
+                cat: 'Radical e Terminação',
+                icon: '✂️',
+                text: 'Qual é o radical do verbo "CANTAR"?',
+                opts: ['CANT-', 'CANTA-', 'CANTAR-'],
+                correct: 0,
+                explain: 'Para encontrar o radical, retiramos a terminação do infinitivo (-ar). Sobra **CANT-**.'
+            },
+            {
+                cat: 'Futuro do Indicativo',
+                icon: '🔮',
+                text: 'Como se escreve o verbo "PARTIR" no Futuro (amanhã)?',
+                opts: ['Eu partia', 'Eu parti', 'Eu partirei'],
+                correct: 2,
+                explain: 'O futuro do indicativo indica algo que ainda vai acontecer. Eu partirei amanhã.'
+            },
+            {
+                cat: 'Verbos Irregulares',
+                icon: '⚠️',
+                text: 'O verbo "IR" é irregular. Como se diz no Presente?',
+                opts: ['Eu i-o ao cinema.', 'Eu vou ao cinema.', 'Eu irei ao cinema.'],
+                correct: 1,
+                explain: 'Os verbos irregulares mudam muito! O verbo "ir" transforma-se em "vou" no presente.'
+            },
+            {
+                cat: 'Pretérito Imperfeito',
+                icon: '☁️',
+                text: 'Identifica o Pretérito Imperfeito (ação que se repetia no passado):',
+                opts: ['Nós corríamos no pátio.', 'Nós corremos no pátio.', 'Nós correremos no pátio.'],
+                correct: 0,
+                explain: 'As terminações em **-ia** ou **-ava** costumam indicar o Pretérito Imperfeito (um hábito antigo).'
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let myChart = null;
+
+        const introView = document.getElementById('intro-view');
+        const quizView = document.getElementById('quiz-view');
+        const resultsView = document.getElementById('results-view');
+        const progressBar = document.getElementById('progress-bar');
+        const progressUi = document.getElementById('progress-ui');
+
+        document.getElementById('btn-start').onclick = () => {
+            introView.classList.add('hidden');
+            quizView.classList.remove('hidden');
+            progressUi.classList.remove('hidden');
+            renderQuestion();
+        };
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('q-category').innerText = q.cat;
+            document.getElementById('q-icon').innerText = q.icon;
+            document.getElementById('q-text').innerText = q.text;
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            
+            q.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-card w-full text-left p-5 rounded-2xl border-2 border-stone-100 bg-stone-50 hover:border-indigo-300 hover:bg-indigo-50 font-bold transition-all flex items-center gap-4";
+                btn.innerHTML = `<span class="w-8 h-8 rounded-full bg-white border-2 border-stone-200 flex items-center justify-center text-xs text-stone-400">${String.fromCharCode(65+i)}</span> ${opt}`;
+                btn.onclick = () => selectOption(i, btn);
+                grid.appendChild(btn);
+            });
+
+            progressBar.style.width = `${(currentIdx / questions.length) * 100}%`;
+        }
+
+        function selectOption(idx, btnElement) {
+            const q = questions[currentIdx];
+            const allBtns = document.querySelectorAll('.option-card');
+            allBtns.forEach(b => b.disabled = true);
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const fTitle = document.getElementById('f-title');
+            const fIcon = document.getElementById('f-icon');
+            const fText = document.getElementById('f-text');
+
+            if(idx === q.correct) {
+                score++;
+                btnElement.classList.replace('bg-stone-50', 'bg-emerald-50');
+                btnElement.classList.replace('border-stone-100', 'border-emerald-500');
+                feedbackBox.className = "mt-8 p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 text-emerald-900";
+                fIcon.innerText = '🌟';
+                fTitle.innerText = 'Boa! Estás certo.';
+            } else {
+                btnElement.classList.replace('bg-stone-50', 'bg-rose-50');
+                btnElement.classList.replace('border-stone-100', 'border-rose-500');
+                feedbackBox.className = "mt-8 p-5 rounded-2xl border-2 border-rose-200 bg-rose-50 text-rose-900";
+                fIcon.innerText = '✍️';
+                fTitle.innerText = 'Atenção...';
+                // Highlight correct one
+                allBtns[q.correct].classList.add('ring-4', 'ring-emerald-400');
+            }
+
+            fText.innerHTML = q.explain;
+            feedbackBox.classList.remove('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-next').onclick = () => {
+            currentIdx++;
+            if(currentIdx < questions.length) {
+                renderQuestion();
+            } else {
+                showFinalResults();
+            }
+        };
+
+        function showFinalResults() {
+            quizView.classList.add('hidden');
+            progressUi.classList.add('hidden');
+            resultsView.classList.remove('hidden');
+
+            const perc = (score / questions.length) * 100;
+            const resTitle = document.getElementById('res-title');
+            const resEmoji = document.getElementById('res-emoji');
+            const resMsg = document.getElementById('res-message');
+
+            if(perc === 100) {
+                resTitle.innerText = "Mestre Supremo!";
+                resEmoji.innerText = "👑";
+                resMsg.innerText = "Incrível! Dominas os verbos como ninguém. Continua assim!";
+            } else if(perc >= 70) {
+                resTitle.innerText = "Muito Bem!";
+                resEmoji.innerText = "🥈";
+                resMsg.innerText = "Tiveste um excelente desempenho. Revê apenas as que falhaste.";
+            } else {
+                resTitle.innerText = "Bom Esforço!";
+                resEmoji.innerText = "📚";
+                resMsg.innerText = "Os verbos podem ser difíceis, mas com prática vais chegar lá!";
+            }
+
+            document.getElementById('res-score').innerText = `${score} / ${questions.length}`;
+
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            if(myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, questions.length - score],
+                        backgroundColor: ['#4f46e5', '#f1f5f9'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '80%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        document.getElementById('btn-retry').onclick = () => {
+            currentIdx = 0;
+            score = 0;
+            resultsView.classList.add('hidden');
+            introView.classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>
